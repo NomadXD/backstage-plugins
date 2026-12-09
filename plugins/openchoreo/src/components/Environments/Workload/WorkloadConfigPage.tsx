@@ -27,7 +27,6 @@ import {
   isInheritedTrait,
   mergeOverrides,
   mergeTraits,
-  workloadEndpointsForSave,
 } from '@openchoreo/backstage-plugin-common';
 import {
   DetailPageLayout,
@@ -55,32 +54,7 @@ import {
   exposedEndpointNames,
   planEndpointChanges,
 } from './componentEndpointDrafts';
-
-/**
- * The workload with the given rows' visibilities beyond project dropped
- * (their Endpoints carry them, and the rows keep the project scope of the
- * saved workload) and protocol set on every row. In the legacy form no row
- * is exposed through an Endpoint, so all visibility is kept.
- */
-function workloadForSave(
-  resource: WorkloadResource | null,
-  exposedThroughEndpoint: string[],
-  saved?: WorkloadResource | null,
-): WorkloadResource | null {
-  const endpoints = resource?.spec?.endpoints;
-  if (!resource || !endpoints) return resource;
-  return {
-    ...resource,
-    spec: {
-      ...resource.spec,
-      endpoints: workloadEndpointsForSave(
-        endpoints,
-        exposedThroughEndpoint,
-        saved?.spec?.endpoints ?? {},
-      ),
-    },
-  } as WorkloadResource;
-}
+import { workloadForSave, workloadSaveComparison } from './workloadForSave';
 
 /** Stable empty array to avoid unnecessary rerenders in WorkloadProvider */
 const EMPTY_BUILDS: never[] = [];
@@ -260,9 +234,6 @@ export const WorkloadConfigPage = ({
   const location = useLocation();
   const navigation = useContext(NavigationContext);
 
-  // Calculate workload changes — compares full resources
-  const workloadChanges = useWorkloadChanges(initialResource, workloadResource);
-
   // The component's own Endpoints, staged with the workload and saved after
   // it, so they can route to workload endpoints added or renamed here.
   // Batch workloads have no endpoints to expose.
@@ -312,6 +283,28 @@ export const WorkloadConfigPage = ({
   // The workload as on the server; the form shows rows with their
   // Endpoint's visibility merged in, which the saved workload does not carry.
   const serverResourceRef = useRef<WorkloadResource | null>(null);
+
+  // Workload changes as the save writes them: the same comparison the save
+  // makes, so the confirmation does not list the visibility of rows exposed
+  // through an Endpoint, which their Endpoint carries and the workload keeps
+  // at project scope. A new workload has no server copy, so its form
+  // baseline is compared instead.
+  const workloadComparison = useMemo(
+    () =>
+      workloadSaveComparison(
+        serverResourceRef.current,
+        initialResource,
+        workloadResource,
+        exposedEndpointNames(endpointPlanInput),
+      ),
+    // serverResourceRef changes only together with initialResource.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [initialResource, workloadResource, endpointPlanInput],
+  );
+  const workloadChanges = useWorkloadChanges(
+    workloadComparison.before,
+    workloadComparison.after,
+  );
 
   // Once the workload and the component's Endpoints have both loaded, show
   // each row with the visibility its Endpoint carries.
