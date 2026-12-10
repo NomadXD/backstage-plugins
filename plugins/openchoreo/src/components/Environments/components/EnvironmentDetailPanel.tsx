@@ -496,7 +496,10 @@ export const EnvironmentDetailPanel = ({
                         </Typography>
                       </Box>
                     </Tooltip>
-                    {driftInfo.aheadUpstreams[0]?.releaseName &&
+                    {!!(
+                      driftInfo.aheadUpstreams[0]?.releaseName ||
+                      driftInfo.aheadUpstreams[0]?.endpoints?.length
+                    ) &&
                       environment.deployment.releaseName && (
                         <Button
                           size="small"
@@ -769,7 +772,20 @@ export const EnvironmentDetailPanel = ({
         environmentName={environment.name}
         releaseName={environment.deployment.releaseName}
         upstreamEnvName={driftInfo.aheadUpstreams[0]?.envName ?? ''}
-        upstreamReleaseName={driftInfo.aheadUpstreams[0]?.releaseName}
+        // Unset upstream release = only Endpoints differ: same component release.
+        upstreamReleaseName={
+          driftInfo.aheadUpstreams[0]?.releaseName ??
+          environment.deployment.releaseName
+        }
+        endpointDiffs={(driftInfo.aheadUpstreams[0]?.endpoints ?? []).map(
+          ep => ({
+            name: ep.name,
+            ...(environment.endpointReleases?.[ep.name] && {
+              fromRelease: environment.endpointReleases[ep.name],
+            }),
+            toRelease: ep.releaseName,
+          }),
+        )}
       />
 
       <RemoveDeploymentConfirmationDialog

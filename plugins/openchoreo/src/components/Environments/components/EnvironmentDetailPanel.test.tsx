@@ -667,7 +667,7 @@ describe('EnvironmentDetailPanel', () => {
     expect(await screen.findByTestId('diff-dialog')).toBeInTheDocument();
   });
 
-  it('shows "Behind" without a release diff when only an Endpoint is behind', () => {
+  it('shows "Behind" and offers the release diff when only an Endpoint is behind', () => {
     renderPanel({
       selection: {
         kind: 'env',
@@ -689,8 +689,8 @@ describe('EnvironmentDetailPanel', () => {
     });
     expect(screen.getByText(/^Behind dev$/)).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /view release diff/i }),
-    ).toBeNull();
+      screen.getByRole('button', { name: /view release diff/i }),
+    ).toBeInTheDocument();
   });
 
   it('omits the drift line when not behind', () => {
