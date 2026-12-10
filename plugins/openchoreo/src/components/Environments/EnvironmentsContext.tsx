@@ -105,6 +105,13 @@ interface EnvironmentsContextValue {
    * the controller updates status to a different name, the pill clears.
    */
   beginAwaitingNewRelease: () => void;
+  /**
+   * Call right after a UI save that changed the component's own Endpoints.
+   * Polls the environment list until the first environment's Endpoint
+   * releases move, so the deploy view shows the new Endpoint release (and
+   * offers to promote it) without a reload.
+   */
+  beginAwaitingEndpointRollout: () => void;
   /** Currently selected canvas tile (env or setup). Null = nothing selected. */
   selection: Selection;
   /** Setter for the canvas selection. */

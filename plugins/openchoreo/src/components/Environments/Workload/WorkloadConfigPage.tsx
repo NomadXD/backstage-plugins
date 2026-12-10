@@ -111,6 +111,7 @@ export const WorkloadConfigPage = ({
     autoDeploy: autoDeployEnabled,
     autoDeployLoading,
     beginAwaitingNewRelease,
+    beginAwaitingEndpointRollout,
   } = useEnvironmentsContext();
   const { releases, refetch: refetchReleases } = useReleases(entity);
   const notification = useNotification();
@@ -705,6 +706,10 @@ export const WorkloadConfigPage = ({
       }
 
       setIsProcessing(false);
+      // The Endpoints' new releases are cut and deployed asynchronously, and
+      // the component's binding doesn't change, so nothing else would make the
+      // deploy view pick them up without a reload.
+      if (hasEndpointChanges) beginAwaitingEndpointRollout();
       if (autoDeployEnabled && !componentChanged) {
         // Only Endpoints changed: the component gets no new release, and each
         // Endpoint deploys its own new release.
