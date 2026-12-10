@@ -151,6 +151,11 @@ export interface Environment {
     releaseName?: string;
   };
   endpoints: EndpointInfo[];
+  /**
+   * The release each of the component line's own Endpoints is bound to in
+   * this environment, by Endpoint name. Absent when the component has none.
+   */
+  endpointReleases?: Record<string, string>;
   promotionTargets?: {
     name: string;
     resourceName?: string;

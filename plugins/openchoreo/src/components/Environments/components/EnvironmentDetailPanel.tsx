@@ -475,8 +475,15 @@ export const EnvironmentDetailPanel = ({
                         <>
                           {driftInfo.aheadUpstreams.map(u => (
                             <div key={u.envName}>
-                              {u.envName}
-                              {u.releaseName ? ` on ${u.releaseName}` : ''}
+                              <div>
+                                {u.envName}
+                                {u.releaseName ? ` on ${u.releaseName}` : ''}
+                              </div>
+                              {u.endpoints?.map(ep => (
+                                <div key={ep.name}>
+                                  Endpoint {ep.name} on {ep.releaseName}
+                                </div>
+                              ))}
                             </div>
                           ))}
                         </>

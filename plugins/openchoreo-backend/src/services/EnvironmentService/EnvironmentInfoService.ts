@@ -34,7 +34,10 @@ import {
 import { scopedName } from '../releaseLineNames';
 import { toEndpointInvokeURLs } from './endpointUrls';
 
-import { applyComponentEndpointUrls } from './componentEndpointUrls';
+import {
+  applyComponentEndpointReleases,
+  applyComponentEndpointUrls,
+} from './componentEndpointUrls';
 import { listComponentEndpoints } from '../EndpointService/componentEndpoints';
 
 type ModelsEnvironment = EnvironmentResponse;
@@ -2291,7 +2294,10 @@ export class EnvironmentInfoService implements EnvironmentService {
           ),
         })),
       );
-      return applyComponentEndpointUrls(environments, withBindings, request);
+      return applyComponentEndpointReleases(
+        applyComponentEndpointUrls(environments, withBindings, request),
+        withBindings,
+      );
     } catch (error) {
       const forbidden =
         error instanceof Error &&

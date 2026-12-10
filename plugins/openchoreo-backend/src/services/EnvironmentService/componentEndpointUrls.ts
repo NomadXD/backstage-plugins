@@ -46,6 +46,33 @@ function workloadEndpointsOf(
 }
 
 /**
+ * Records, per environment, the release each of the component's own
+ * Endpoints is bound to there, by Endpoint name. The deploy page compares
+ * them between environments, so a change to an Endpoint alone still shows
+ * an environment as behind its source and can be promoted with the
+ * component. Endpoints not deployed in an environment are left out of it.
+ *
+ * Returns new environment objects; the input isn't changed.
+ */
+export function applyComponentEndpointReleases(
+  environments: Environment[],
+  componentEndpoints: ComponentEndpointBindings[],
+): Environment[] {
+  if (componentEndpoints.length === 0) return environments;
+  return environments.map(env => {
+    const envName = (env.resourceName ?? env.name).toLowerCase();
+    const releases: Record<string, string> = {};
+    for (const { endpoint, bindings } of componentEndpoints) {
+      const release = bindings.find(
+        b => b.spec?.environment?.toLowerCase() === envName,
+      )?.spec?.endpointRelease;
+      if (release) releases[endpoint.metadata.name] = release;
+    }
+    return { ...env, endpointReleases: releases };
+  });
+}
+
+/**
  * Puts the URLs of a component's own Endpoints over the per-environment
  * endpoint list its deploy page shows.
  *

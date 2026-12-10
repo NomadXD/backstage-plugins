@@ -9,6 +9,9 @@ function makeEnv(
     deployment: overrides.deployment ?? { status: 'Ready' },
     endpoints: overrides.endpoints ?? [],
     promotionTargets: overrides.promotionTargets,
+    ...(overrides.endpointReleases && {
+      endpointReleases: overrides.endpointReleases,
+    }),
   };
 }
 
@@ -117,5 +120,65 @@ describe('computeReleaseDrift', () => {
       isBehind: false,
       aheadUpstreams: [],
     });
+  });
+
+  it('marks env as behind when only one of its Endpoints is on another release', () => {
+    const dev = makeEnv({
+      name: 'dev',
+      deployment: { releaseName: 'rel-7' },
+      promotionTargets: [{ name: 'staging' }],
+      endpointReleases: { 'tp-a-api': 'tp-a-api-2' },
+    });
+    const staging = makeEnv({
+      name: 'staging',
+      deployment: { releaseName: 'rel-7' },
+      endpointReleases: { 'tp-a-api': 'tp-a-api-1' },
+    });
+    expect(computeReleaseDrift(staging, [dev, staging])).toEqual({
+      isBehind: true,
+      aheadUpstreams: [
+        {
+          envName: 'dev',
+          endpoints: [{ name: 'tp-a-api', releaseName: 'tp-a-api-2' }],
+        },
+      ],
+    });
+  });
+
+  it('lists both the component release and the Endpoints an upstream is ahead on', () => {
+    const dev = makeEnv({
+      name: 'dev',
+      deployment: { releaseName: 'rel-7' },
+      promotionTargets: [{ name: 'staging' }],
+      endpointReleases: { 'tp-a-api': 'tp-a-api-2' },
+    });
+    const staging = makeEnv({
+      name: 'staging',
+      deployment: { releaseName: 'rel-5' },
+    });
+    expect(computeReleaseDrift(staging, [dev, staging]).aheadUpstreams).toEqual(
+      [
+        {
+          envName: 'dev',
+          releaseName: 'rel-7',
+          endpoints: [{ name: 'tp-a-api', releaseName: 'tp-a-api-2' }],
+        },
+      ],
+    );
+  });
+
+  it('ignores Endpoints the upstream has not deployed', () => {
+    const dev = makeEnv({
+      name: 'dev',
+      deployment: { releaseName: 'rel-7' },
+      promotionTargets: [{ name: 'staging' }],
+      endpointReleases: {},
+    });
+    const staging = makeEnv({
+      name: 'staging',
+      deployment: { releaseName: 'rel-7' },
+      endpointReleases: { 'tp-a-api': 'tp-a-api-1' },
+    });
+    expect(computeReleaseDrift(staging, [dev, staging]).isBehind).toBe(false);
   });
 });
