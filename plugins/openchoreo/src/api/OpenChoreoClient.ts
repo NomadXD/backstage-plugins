@@ -691,7 +691,16 @@ export class OpenChoreoClient implements OpenChoreoClientApi {
     entity: Entity,
     releaseName: string,
   ): Promise<EndpointReleaseResponse> {
-    const { namespaceName } = extractEndpointEntityMetadata(entity);
+    // Only the namespace is needed, so any OpenChoreo entity in it will do:
+    // the Endpoint's own Deploy tab passes the Endpoint, a component's
+    // release diff passes the component.
+    const namespaceName =
+      entity.metadata.annotations?.[CHOREO_ANNOTATIONS.NAMESPACE];
+    if (!namespaceName) {
+      throw new Error(
+        `Missing required OpenChoreo annotation on entity: ${CHOREO_ANNOTATIONS.NAMESPACE}`,
+      );
+    }
     return this.apiFetch<EndpointReleaseResponse>(
       API_ENDPOINTS.ENDPOINT_RELEASE,
       { params: { namespaceName, releaseName } },
